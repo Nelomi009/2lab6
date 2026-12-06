@@ -87,6 +87,7 @@
       this.button5.TabIndex = 4;
       this.button5.Text = "5";
       this.button5.UseVisualStyleBackColor = true;
+      this.button5.Click += new System.EventHandler(this.button5_Click);
       // 
       // button6
       // 
@@ -97,6 +98,7 @@
       this.button6.TabIndex = 5;
       this.button6.Text = "6";
       this.button6.UseVisualStyleBackColor = true;
+      this.button6.Click += new System.EventHandler(this.button6_Click);
       // 
       // button7
       // 
@@ -145,6 +147,7 @@
       this.Controls.Add(this.button1);
       this.Name = "Form1";
       this.Text = "Form1";
+      this.Load += new System.EventHandler(this.Form1_Load);
       this.ResumeLayout(false);
       this.PerformLayout();
 

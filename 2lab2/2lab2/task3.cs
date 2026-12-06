@@ -6,13 +6,11 @@ using System.Windows.Forms.DataVisualization.Charting;
 using MathFunction = System.Func<double, double>;
 
 namespace _2lab2 {
-  // Задание 3: Метод золотого сечения (поиск корня уравнения и значения функции)
   public partial class task3 : Form {
     private readonly GoldenSectionSolver _solver = new GoldenSectionSolver();
 
-    // Храним найденную точку для отображения на графике
-    private double? _lastRootX = null;
-    private double? _lastRootY = null;
+    private double? _lastMinX = null;
+    private double? _lastMinY = null;
 
     public task3() {
       InitializeComponent();
@@ -23,15 +21,11 @@ namespace _2lab2 {
 
     }
 
-    // =========================================================================
-    // БЛОК 1: НАСТРОЙКА ГРАФИКА (при старте)
-    // =========================================================================
     private void SetupChart() {
       chart1.Series.Clear();
       chart1.ChartAreas.Clear();
       chart1.ChartAreas.Add("Area1");
 
-      // Линия функции
       Series seriesFunc = new Series("Function") {
         ChartType = SeriesChartType.Line,
         BorderWidth = 3,
@@ -40,17 +34,15 @@ namespace _2lab2 {
       };
       chart1.Series.Add(seriesFunc);
 
-      // Точка корня уравнения
-      Series seriesRoot = new Series("MinPoint") {
+      Series seriesMin = new Series("MinPoint") {
         ChartType = SeriesChartType.Point,
         MarkerSize = 12,
         MarkerStyle = MarkerStyle.Circle,
         Color = Color.Red,
-        LegendText = "Корень уравнения"
+        LegendText = "Точка минимума"
       };
-      chart1.Series.Add(seriesRoot);
+      chart1.Series.Add(seriesMin);
 
-      // Оси пересекаются в (0, 0), сетка как на образце
       ChartArea area = chart1.ChartAreas[0];
       area.AxisX.Crossing = 0;
       area.AxisY.Crossing = 0;
@@ -60,9 +52,6 @@ namespace _2lab2 {
       area.AxisY.LabelStyle.Format = "0.##";
     }
 
-    // =========================================================================
-    // БЛОК 2: РАССЧИТАТЬ КОРЕНЬ
-    // =========================================================================
     private void calculateToolStripMenuItem_Click(object sender, EventArgs e) {
       try {
         if (!TryParseDouble(txtA.Text, out double a))
@@ -76,8 +65,6 @@ namespace _2lab2 {
         if (rawE <= 0)
           throw new Exception("Точность 'e' должна быть строго больше нуля.");
 
-        // Если введено целое число (например, 3) — считаем это количеством знаков после запятой (10^-3 = 0.001)
-        // Если введена дробь (например, 0.001) — берём её напрямую
         double eps;
         int precisionDigits;
         if (rawE >= 1 && rawE == Math.Floor(rawE) && rawE <= 15) {
@@ -93,17 +80,14 @@ namespace _2lab2 {
         if (string.IsNullOrWhiteSpace(funcStr))
           throw new Exception("Введите формулу функции f(x).");
 
-        // Вычисляем корень методом золотого сечения
-        var result = _solver.FindRoot(funcStr, a, b, eps);
+        var result = _solver.FindMinimum(funcStr, a, b, eps);
 
-        // Сохраняем координаты для графика
-        _lastRootX = result.X;
-        _lastRootY = result.Y;
+        _lastMinX = result.X;
+        _lastMinY = result.Y;
 
-        // Вывод в 3 строки: Корень уравнения, f(x), Итераций
         string format = "F" + precisionDigits;
         lblResult.Text =
-          $"Корень уравнения: x = {result.X.ToString(format)}\r\n" +
+          $"Минимум: x = {result.X.ToString(format)}\r\n" +
           $"f(x) = {result.Y.ToString(format)}\r\n" +
           $"Итераций: {result.Iterations}";
 
@@ -115,9 +99,6 @@ namespace _2lab2 {
       }
     }
 
-    // =========================================================================
-    // БЛОК 3: ПОСТРОИТЬ ГРАФИК
-    // =========================================================================
     private void plotGraphToolStripMenuItem_Click(object sender, EventArgs e) {
       try {
         if (!TryParseDouble(txtA.Text, out double a))
@@ -163,7 +144,6 @@ namespace _2lab2 {
         try {
           double y = _solver.CalculateFunction(funcStr, x);
 
-          // Разрываем линию на асимптотах (чтобы не было вертикальных палок у Tan(x))
           if (double.IsNaN(y) || double.IsInfinity(y) || Math.Abs(y) > yLimit ||
               (prevY.HasValue && Math.Abs(y - prevY.Value) > 8.0)) {
             DataPoint emptyPoint = new DataPoint(x, 0) { IsEmpty = true };
@@ -180,28 +160,24 @@ namespace _2lab2 {
         }
       }
 
-      if (_lastRootX.HasValue && _lastRootY.HasValue) {
-        chart1.Series["MinPoint"].Points.AddXY(_lastRootX.Value, _lastRootY.Value);
+      if (_lastMinX.HasValue && _lastMinY.HasValue) {
+        chart1.Series["MinPoint"].Points.AddXY(_lastMinX.Value, _lastMinY.Value);
       }
 
-      // Фиксируем ось Y от -10 до 10 с шагом 5, как на скриншоте
       area.AxisY.Minimum = -10;
       area.AxisY.Maximum = 10;
       area.AxisY.Interval = 5;
     }
 
-    // =========================================================================
-    // БЛОК 4: ОЧИСТИТЬ И ВЫХОД
-    // =========================================================================
     private void clearToolStripMenuItem_Click(object sender, EventArgs e) {
       txtA.Clear();
       txtB.Clear();
       txtE.Clear();
       txtFunc.Clear();
-      _lastRootX = null;
-      _lastRootY = null;
+      _lastMinX = null;
+      _lastMinY = null;
 
-      lblResult.Text = "Корень уравнения: —\r\nf(x) = —\r\nИтераций: —";
+      lblResult.Text = "Минимум: —\r\nf(x) = —\r\nИтераций: —";
       chart1.Series["Function"].Points.Clear();
       chart1.Series["MinPoint"].Points.Clear();
       txtA.Focus();
@@ -218,9 +194,12 @@ namespace _2lab2 {
       if (!double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) return false;
       return !double.IsNaN(number) && !double.IsInfinity(number);
     }
+
+    private void inputPanel_Paint(object sender, PaintEventArgs e) {
+
+    }
   }
 
-  // ---------- КЛАСС РЕШАТЕЛЯ МЕТОДОМ ЗОЛОТОГО СЕЧЕНИЯ ----------
   public class GoldenSectionResult {
     public double X { get; set; }
     public double Y { get; set; }
@@ -235,7 +214,7 @@ namespace _2lab2 {
       return fn(x);
     }
 
-    public GoldenSectionResult FindRoot(string funcStr, double a, double b, double eps) {
+    public GoldenSectionResult FindMinimum(string funcStr, double a, double b, double eps) {
       MathFunction fn;
       try {
         fn = FormulaParser.Compile(funcStr);
@@ -244,73 +223,48 @@ namespace _2lab2 {
         throw new Exception("Ошибка в формуле: " + ex.Message);
       }
 
-      // Находим непрерывный участок внутри [a, b], где функция пересекает ось X
-      const int segments = 150;
-      double step = (b - a) / segments;
-      double subA = a;
-      double subB = b;
-      bool bracketFound = false;
+      double left = a;
+      double right = b;
+      double x1 = right - Phi * (right - left);
+      double x2 = left + Phi * (right - left);
+      double f1 = fn(x1);
+      double f2 = fn(x2);
 
-      for (int i = 0; i < segments; i++) {
-        double x1 = a + i * step;
-        double x2 = x1 + step;
-        double y1 = fn(x1);
-        double y2 = fn(x2);
-
-        if (double.IsNaN(y1) || double.IsInfinity(y1) || double.IsNaN(y2) || double.IsInfinity(y2))
-          continue;
-
-        // Игнорируем разрывы второго рода (асимптоты Tan(x))
-        if (Math.Abs(y1 - y2) > 5.0)
-          continue;
-
-        // Пропускаем тривиальный ноль на самой левой границе a = 0
-        if (i == 0 && Math.Abs(y1) < 1e-9)
-          continue;
-
-        if (y1 * y2 <= 0) {
-          subA = x1;
-          subB = x2;
-          bracketFound = true;
-          break;
-        }
+      if (double.IsNaN(f1) || double.IsInfinity(f1) || double.IsNaN(f2) || double.IsInfinity(f2)) {
+        throw new Exception("Функция не определена на заданном интервале.");
       }
 
-      if (!bracketFound) {
-        throw new Exception("На заданном интервале корней уравнения f(x) = 0 не найдено.");
-      }
-
-      // Сужаем отрезок [subA, subB] делением в пропорции золотого сечения (даёт 6 итераций для точности 10^-3)
-      double left = subA;
-      double right = subB;
-      double fa = fn(left);
       int iterations = 0;
 
-      while ((right - left) > eps && iterations < 500) {
+      while ((right - left) > eps && iterations < 1000) {
         iterations++;
-        double mid = left + Phi * (right - left);
-        double fmid = fn(mid);
 
-        if (Math.Abs(fmid) < 1e-12) {
-          left = right = mid;
-          break;
-        }
-
-        if (fa * fmid <= 0) {
-          right = mid;
+        if (f1 < f2) {
+          right = x2;
+          x2 = x1;
+          f2 = f1;
+          x1 = right - Phi * (right - left);
+          f1 = fn(x1);
         }
         else {
-          left = mid;
-          fa = fmid;
+          left = x1;
+          x1 = x2;
+          f1 = f2;
+          x2 = left + Phi * (right - left);
+          f2 = fn(x2);
+        }
+
+        if (double.IsNaN(f1) || double.IsInfinity(f1) || double.IsNaN(f2) || double.IsInfinity(f2)) {
+          throw new Exception("Функция не определена на части интервала.");
         }
       }
 
-      double root = left;
-      double rootVal = fn(root);
+      double minX = (left + right) / 2.0;
+      double minY = fn(minX);
 
       return new GoldenSectionResult {
-        X = root,
-        Y = rootVal,
+        X = minX,
+        Y = minY,
         Iterations = iterations
       };
     }

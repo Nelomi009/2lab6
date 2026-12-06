@@ -3,121 +3,29 @@ using System.Drawing;
 using System.Globalization;
 using System.Windows.Forms;
 using System.Windows.Forms.DataVisualization.Charting;
-using Label = System.Windows.Forms.Label;
 using MathFunction = System.Func<double, double>;
 
 namespace _2lab2 {
   public partial class task2 : Form {
     private readonly MathSolver _solver = new MathSolver();
 
-    // Храним последнюю найденную точку и значение функции для отображения на графике
     private double? _lastRootX = null;
     private double? _lastRootY = null;
 
-    // Элементы управления (названия как на фото, но txtE — TextBox для вещественного числа по методичке)
-    private TextBox txtA;
-    private TextBox txtB;
-    private TextBox txtE;
-    private TextBox txtFunc;
-    private Chart chart1;
-    private Label lblResult;
-
     public task2() {
       InitializeComponent();
-      BuildUserInterface();
       SetupChart();
     }
 
-    // Обработчик, на который ссылается task2.Designer.cs
     private void task2_Load(object sender, EventArgs eventArgs) {
 
     }
 
-    private void BuildUserInterface() {
-      Text = "Лабораторная работа №1 — Метод дихотомии";
-      StartPosition = FormStartPosition.CenterScreen;
-      ClientSize = new Size(900, 650);
-      MinimumSize = new Size(700, 500);
-
-      // Меню (все кнопки действий размещены в MenuStrip согласно требованиям)
-      MenuStrip mainMenu = new MenuStrip();
-      ToolStripMenuItem calculateToolStripMenuItem = new ToolStripMenuItem("Рассчитать");
-      ToolStripMenuItem plotGraphToolStripMenuItem = new ToolStripMenuItem("Построить график");
-      ToolStripMenuItem clearToolStripMenuItem = new ToolStripMenuItem("Очистить");
-      ToolStripMenuItem exitToolStripMenuItem = new ToolStripMenuItem("Выход");
-
-      calculateToolStripMenuItem.Click += calculateToolStripMenuItem_Click;
-      plotGraphToolStripMenuItem.Click += построитьГрафикToolStripMenuItem_Click;
-      clearToolStripMenuItem.Click += clearToolStripMenuItem_Click;
-      exitToolStripMenuItem.Click += (sender, e) => Close();
-
-      mainMenu.Items.AddRange(new ToolStripItem[] {
-        calculateToolStripMenuItem,
-        plotGraphToolStripMenuItem,
-        clearToolStripMenuItem,
-        exitToolStripMenuItem
-      });
-      MainMenuStrip = mainMenu;
-
-      // Панель ввода (a, b, e — вещественные числа, f(x) — строка с формулой)
-      Panel inputPanel = new Panel { Dock = DockStyle.Top, Height = 100 };
-      txtA = AddInputField(inputPanel, "a:", 15, 15, 90, "0");
-      txtB = AddInputField(inputPanel, "b:", 165, 15, 90, "2,5");
-      txtE = AddInputField(inputPanel, "e:", 315, 15, 90, "0,001");
-      txtFunc = AddInputField(inputPanel, "f(x):", 15, 55, 520, "x^2 - 4*x + 3");
-
-      Label labelHint = new Label {
-        Text = "Допустимо: + - * / ^, скобки, x, pi, e,\nsin cos tan asin acos atan exp ln log sqrt abs",
-        Location = new Point(560, 15),
-        AutoSize = true,
-        ForeColor = Color.DimGray
-      };
-      inputPanel.Controls.Add(labelHint);
-
-      // Поле вывода результата
-      lblResult = new Label {
-        Dock = DockStyle.Bottom,
-        Height = 40,
-        Font = new Font("Arial", 11f, FontStyle.Bold),
-        ForeColor = Color.DarkGreen,
-        TextAlign = ContentAlignment.MiddleLeft,
-        Padding = new Padding(10, 0, 0, 0),
-        Text = "Значение функции: —"
-      };
-
-      // График
-      chart1 = new Chart { Dock = DockStyle.Fill };
-      chart1.Legends.Add(new Legend("legend") { Docking = Docking.Top });
-
-      // Порядок добавления важен для Dock: сначала Fill, затем остальные
-      Controls.Add(chart1);
-      Controls.Add(lblResult);
-      Controls.Add(inputPanel);
-      Controls.Add(mainMenu);
-    }
-
-    private TextBox AddInputField(Panel parentPanel, string caption, int positionX, int positionY, int fieldWidth, string defaultText) {
-      Label captionLabel = new Label { Text = caption, Location = new Point(positionX, positionY + 3), AutoSize = true };
-      parentPanel.Controls.Add(captionLabel);
-
-      TextBox textBox = new TextBox {
-        Location = new Point(positionX + captionLabel.PreferredWidth + 8, positionY),
-        Width = fieldWidth,
-        Text = defaultText
-      };
-      parentPanel.Controls.Add(textBox);
-      return textBox;
-    }
-
-    // =========================================================================
-    // БЛОК 1: НАСТРОЙКА ГРАФИКА (при старте)
-    // =========================================================================
     private void SetupChart() {
       chart1.Series.Clear();
       chart1.ChartAreas.Clear();
       chart1.ChartAreas.Add("Area1");
 
-      // Линия функции
       Series seriesFunc = new Series("Function") {
         ChartType = SeriesChartType.Line,
         BorderWidth = 3,
@@ -126,7 +34,6 @@ namespace _2lab2 {
       };
       chart1.Series.Add(seriesFunc);
 
-      // Найденная точка на графике
       Series seriesRoot = new Series("RootPoint") {
         ChartType = SeriesChartType.Point,
         MarkerSize = 12,
@@ -136,7 +43,6 @@ namespace _2lab2 {
       };
       chart1.Series.Add(seriesRoot);
 
-      // Оси пересекаются в (0, 0)
       chart1.ChartAreas[0].AxisX.Crossing = 0;
       chart1.ChartAreas[0].AxisY.Crossing = 0;
       chart1.ChartAreas[0].AxisX.MajorGrid.LineColor = Color.Gainsboro;
@@ -145,12 +51,8 @@ namespace _2lab2 {
       chart1.ChartAreas[0].AxisY.LabelStyle.Format = "0.##";
     }
 
-    // =========================================================================
-    // БЛОК 2: РАССЧИТАТЬ (только считает, не рисует!)
-    // =========================================================================
     private void calculateToolStripMenuItem_Click(object sender, EventArgs e) {
       try {
-        // Валидация входных данных (a, b, e — вещественные числа)
         if (!TryParseDouble(txtA.Text, out double a))
           throw new Exception("Параметр 'a' должен быть вещественным числом.");
         if (!TryParseDouble(txtB.Text, out double b))
@@ -166,18 +68,14 @@ namespace _2lab2 {
         if (string.IsNullOrWhiteSpace(funcStr))
           throw new Exception("Введите формулу функции f(x).");
 
-        // Считаем методом дихотомии
         var result = _solver.FindRoot(funcStr, a, b, eps);
 
-        // Сохраняем координаты для графика
         _lastRootX = result.Root;
         _lastRootY = result.RootValue;
 
-        // Вычисляем количество знаков после запятой из введённого вещественного e
         int precisionDigits = Math.Min(12, Math.Max(2, (int)Math.Ceiling(-Math.Log10(eps))));
         string format = "F" + (precisionDigits + 2);
 
-        // Выводим и найденное значение функции f(x), и точку x
         lblResult.Text = $"Значение функции: f(x) = {result.RootValue.ToString(format)}   (при x = {result.Root.ToString(format)})";
       }
       catch (Exception ex) {
@@ -186,12 +84,8 @@ namespace _2lab2 {
       }
     }
 
-    // =========================================================================
-    // БЛОК 3: ПОСТРОИТЬ ГРАФИК (только рисует, не считает!)
-    // =========================================================================
     private void построитьГрафикToolStripMenuItem_Click(object sender, EventArgs e) {
       try {
-        // Валидация
         if (!TryParseDouble(txtA.Text, out double a))
           throw new Exception("Параметр 'a' должен быть вещественным числом.");
         if (!TryParseDouble(txtB.Text, out double b))
@@ -203,7 +97,6 @@ namespace _2lab2 {
         if (string.IsNullOrWhiteSpace(funcStr))
           throw new Exception("Введите формулу функции f(x).");
 
-        // Рисуем
         PlotGraph(funcStr, a, b);
       }
       catch (Exception ex) {
@@ -212,14 +105,10 @@ namespace _2lab2 {
       }
     }
 
-    // =========================================================================
-    // ОТРИСОВКА ГРАФИКА (вызывается из "Построить график")
-    // =========================================================================
     private void PlotGraph(string funcStr, double a, double b) {
       chart1.Series["Function"].Points.Clear();
       chart1.Series["RootPoint"].Points.Clear();
 
-      // Расширяем диапазон, чтобы был виден контекст
       double delta = (b - a) * 0.3;
       double minX = a - delta;
       double maxX = b + delta;
@@ -239,7 +128,6 @@ namespace _2lab2 {
         catch { }
       }
 
-      // Если точка была найдена ранее — отмечаем её на графике
       if (_lastRootX.HasValue && _lastRootY.HasValue) {
         chart1.Series["RootPoint"].Points.AddXY(_lastRootX.Value, _lastRootY.Value);
       }
@@ -247,9 +135,6 @@ namespace _2lab2 {
       chart1.ChartAreas[0].RecalculateAxesScale();
     }
 
-    // =========================================================================
-    // БЛОК 4: ОЧИСТИТЬ
-    // =========================================================================
     private void clearToolStripMenuItem_Click(object sender, EventArgs e) {
       txtA.Clear();
       txtB.Clear();
@@ -263,7 +148,10 @@ namespace _2lab2 {
       chart1.Series["RootPoint"].Points.Clear();
     }
 
-    // Поддержка ввода вещественных чисел как через запятую, так и через точку
+    private void exitToolStripMenuItem_Click(object sender, EventArgs e) {
+      Close();
+    }
+
     private static bool TryParseDouble(string text, out double number) {
       number = 0;
       if (string.IsNullOrWhiteSpace(text)) return false;
@@ -273,7 +161,6 @@ namespace _2lab2 {
     }
   }
 
-  // ---------- КЛАСС РЕШАТЕЛЯ (MathSolver со скриншотов) ----------
   public class RootResult {
     public double Root { get; set; }
     public double RootValue { get; set; }
@@ -285,7 +172,6 @@ namespace _2lab2 {
       return fn(x);
     }
 
-    // Метод дихотомии (половинного деления) на интервале [a, b] с точностью eps
     public RootResult FindRoot(string funcStr, double a, double b, double eps) {
       MathFunction fn;
       try {
@@ -347,7 +233,6 @@ namespace _2lab2 {
     }
   }
 
-  // ---------- РАЗБОР ФОРМУЛЫ ----------
   internal static class FormulaParser {
     public static MathFunction Compile(string formulaText) {
       return new Parser(formulaText).ParseAll();

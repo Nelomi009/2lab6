@@ -52,5 +52,23 @@ namespace _2lab2 {
       task4Form.ShowDialog();
       this.Show();
     }
+
+    private void Form1_Load(object sender, EventArgs e) {
+
+    }
+
+    private void button5_Click(object sender, EventArgs e) {
+      this.Hide();
+      task5 task5Form = new task5();
+      task5Form.ShowDialog();
+      this.Show();
+    }
+
+    private void button6_Click(object sender, EventArgs e) {
+      this.Hide();
+      task6 task6Form = new task6();
+      task6Form.ShowDialog();
+      this.Show();
+    }
   }
 }
